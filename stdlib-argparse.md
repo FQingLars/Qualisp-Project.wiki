@@ -1,14 +1,27 @@
-# Стандартная библиотека: argparse — аргументы командной строки
+# Стандартная библиотека: argparse
 
-Модуль `argparse`. Экспортов: **4**.
-
-Импорт:
+Тонкий сканер `(command-line-args)`: флаги, значения опций и позиционные аргументы. Это не парсер схемы — приложение само решает, какие опции существуют.
 
 ```lisp
 (import argparse)
 ```
 
-## Экспорты
+> Экспортов: **4**. Модуль подключается лениво при первом `import`.
+
+## Быстрый старт
+
+### Разбор argv
+
+```lisp
+(import argparse)
+(defvar args (command-line-args))   ; ("script.qlsp" "--verbose" "--out" "x")
+(flag? args "verbose")              ; => t
+(option-value args "out")           ; => "x"
+(require-option args "out")         ; => "x" или throw
+(positionals args (list "out"))     ; => nil
+```
+
+## Справочник
 
 ### `flag?`
 
@@ -16,7 +29,9 @@
 (flag? args name)
 ```
 
-Типы: args : (:list :string), name : :string.
+Есть ли в аргументах `--name` или `-name`.
+
+Типы: `args` : `(:list :string)`, `name` : `:string`
 
 ### `option-value`
 
@@ -24,7 +39,9 @@
 (option-value args name)
 ```
 
-Типы: args : (:list :string), name : :string.
+Значение опции `--name value` или `--name=value`; иначе `nil`.
+
+Типы: `args` : `(:list :string)`, `name` : `:string`
 
 ### `require-option`
 
@@ -32,7 +49,9 @@
 (require-option args name)
 ```
 
-Типы: args : (:list :string), name : :string.
+Значение обязательной опции или `throw`.
+
+Типы: `args` : `(:list :string)`, `name` : `:string`
 
 ### `positionals`
 
@@ -40,9 +59,12 @@
 (positionals args value-options)
 ```
 
-Типы: args : (:list :string), value-options : (:option (:list :string)).
+Позиционные аргументы после argv[0], кроме опций и их значений.
+
+Типы: `args` : `(:list :string)`, `value-options` : `(:option (:list :string))`
 
 ## См. также
 
-- [Стандартная библиотека](stdlib)
+- [Индекс стандартной библиотеки](stdlib)
+- [Глава 15. Стандартная библиотека](15-standard-library)
 - [Главная](Home)

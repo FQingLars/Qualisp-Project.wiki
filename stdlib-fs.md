@@ -1,14 +1,38 @@
-# Стандартная библиотека: fs — пути, окружение и файлы
+# Стандартная библиотека: fs
 
-Модуль `fs`. Экспортов: **11**.
-
-Импорт:
+Пути и файловые операции: склейка, разбор пути, переменные окружения, каталоги, удаление/переименование и размер файла.
 
 ```lisp
 (import fs)
 ```
 
-## Экспорты
+> Экспортов: **11**. Модуль подключается лениво при первом `import`.
+
+## Быстрый старт
+
+### Пути
+
+```lisp
+(import fs)
+(path-join "data" "train.csv")   ; => "data/train.csv"
+(path-dirname "data/train.csv")  ; => "data"
+(path-basename "data/train.csv") ; => "train.csv"
+(path-extension "train.csv")     ; => ".csv"
+(path-without-extension "train.csv") ; => "train"
+```
+
+### Файлы и окружение
+
+```lisp
+(get-env "HOME")
+(dir-list ".")
+(create-dir "runs")
+(move-path "a.txt" "b.txt")
+(size-of "b.txt")
+(delete-path "b.txt")
+```
+
+## Справочник
 
 ### `path-join`
 
@@ -16,7 +40,9 @@
 (path-join a b)
 ```
 
-Типы: a : :string, b : :string.
+Склеивает два пути, не дублируя `/`.
+
+Типы: `a` : `:string`, `b` : `:string`
 
 ### `path-dirname`
 
@@ -24,7 +50,9 @@
 (path-dirname path)
 ```
 
-Типы: path : :string.
+Каталог пути; для имени без `/` — `.`.
+
+Типы: `path` : `:string`
 
 ### `path-basename`
 
@@ -32,7 +60,9 @@
 (path-basename path)
 ```
 
-Типы: path : :string.
+Последний компонент пути.
+
+Типы: `path` : `:string`
 
 ### `path-extension`
 
@@ -40,7 +70,9 @@
 (path-extension path)
 ```
 
-Типы: path : :string.
+Расширение с точкой или `nil`.
+
+Типы: `path` : `:string`
 
 ### `path-without-extension`
 
@@ -48,7 +80,9 @@
 (path-without-extension path)
 ```
 
-Типы: path : :string.
+Путь без расширения.
+
+Типы: `path` : `:string`
 
 ### `get-env`
 
@@ -56,7 +90,9 @@
 (get-env name)
 ```
 
-Типы: name : :string.
+Значение переменной окружения или `nil`.
+
+Типы: `name` : `:string`
 
 ### `dir-list`
 
@@ -64,7 +100,9 @@
 (dir-list path)
 ```
 
-Типы: path : :string.
+Список имён в каталоге или `nil`.
+
+Типы: `path` : `:string`
 
 ### `create-dir`
 
@@ -72,7 +110,9 @@
 (create-dir path)
 ```
 
-Типы: path : :string.
+Создаёт каталог; возвращает `:bool`.
+
+Типы: `path` : `:string`
 
 ### `delete-path`
 
@@ -80,7 +120,9 @@
 (delete-path path)
 ```
 
-Типы: path : :string.
+Удаляет файл или каталог; возвращает `:bool`.
+
+Типы: `path` : `:string`
 
 ### `move-path`
 
@@ -88,7 +130,9 @@
 (move-path from to)
 ```
 
-Типы: from : :string, to : :string.
+Переименовывает/перемещает; возвращает `:bool`.
+
+Типы: `from` : `:string`, `to` : `:string`
 
 ### `size-of`
 
@@ -96,9 +140,12 @@
 (size-of path)
 ```
 
-Типы: path : :string.
+Размер файла в байтах или `nil`.
+
+Типы: `path` : `:string`
 
 ## См. также
 
-- [Стандартная библиотека](stdlib)
+- [Индекс стандартной библиотеки](stdlib)
+- [Глава 15. Стандартная библиотека](15-standard-library)
 - [Главная](Home)

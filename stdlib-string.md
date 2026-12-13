@@ -1,14 +1,37 @@
-# Стандартная библиотека: string — строковые операции
+# Стандартная библиотека: string
 
-Модуль `string`. Экспортов: **11**.
-
-Импорт:
+Строковые операции, которых нет среди примитивов: поиск, префиксы/суффиксы, повтор, разбиение на строки и слова, приведение к числу, регистр и выравнивание.
 
 ```lisp
 (import string)
 ```
 
-## Экспорты
+> Экспортов: **11**. Модуль подключается лениво при первом `import`.
+
+## Быстрый старт
+
+### Поиск и повтор
+
+```lisp
+(import string)
+(string-contains "neurosymbolic" "symbol")  ; => t
+(string-starts-with "Qualisp" "Qual")       ; => t
+(string-ends-with "model.qlsp" ".qlsp")     ; => t
+(string-repeat "ab" 3)                      ; => "ababab"
+```
+
+### Разбор и регистр
+
+```lisp
+(string-lines "a\nb\n")        ; => ("a" "b")
+(string-words "  один  два ")    ; => ("один" "два")
+(string-to-fixnum "42")          ; => 42
+(string-to-fixnum "4.2")         ; => nil
+(string-capitalize "hello МИР")   ; => "Hello мир"
+(string-pad-left "7" 3)          ; => "007"
+```
+
+## Справочник
 
 ### `string-contains`
 
@@ -16,7 +39,9 @@
 (string-contains s sub)
 ```
 
-Типы: s : :string, sub : :string.
+Проверяет, входит ли подстрока в строку.
+
+Типы: `s` : `:string`, `sub` : `:string`
 
 ### `string-starts-with`
 
@@ -24,7 +49,9 @@
 (string-starts-with s prefix)
 ```
 
-Типы: s : :string, prefix : :string.
+Проверяет префикс; на короткой строке `substr` не вызывается.
+
+Типы: `s` : `:string`, `prefix` : `:string`
 
 ### `string-ends-with`
 
@@ -32,7 +59,9 @@
 (string-ends-with s suffix)
 ```
 
-Типы: s : :string, suffix : :string.
+Проверяет суффикс; пустой суффикс даёт `t`.
+
+Типы: `s` : `:string`, `suffix` : `:string`
 
 ### `string-repeat`
 
@@ -40,7 +69,9 @@
 (string-repeat s n)
 ```
 
-Типы: s : :string, n : :fixnum.
+Повторяет строку `n` раз; сложность пропорциональна результату.
+
+Типы: `s` : `:string`, `n` : `:fixnum`
 
 ### `string-blank?`
 
@@ -48,7 +79,9 @@
 (string-blank? s)
 ```
 
-Типы: s : :string.
+Истина, если строка пустая или состоит только из пробельных символов.
+
+Типы: `s` : `:string`
 
 ### `string-pad-left`
 
@@ -56,7 +89,9 @@
 (string-pad-left s width pad)
 ```
 
-Типы: s : :string, width : :fixnum, pad : :string.
+Дополняет строку слева до ширины `n`.
+
+Типы: `s` : `:string`, `width` : `:fixnum`, `pad` : `:string`
 
 ### `string-pad-right`
 
@@ -64,7 +99,9 @@
 (string-pad-right s width pad)
 ```
 
-Типы: s : :string, width : :fixnum, pad : :string.
+Дополняет строку справа до ширины `n`.
+
+Типы: `s` : `:string`, `width` : `:fixnum`, `pad` : `:string`
 
 ### `string-lines`
 
@@ -72,7 +109,9 @@
 (string-lines s)
 ```
 
-Типы: s : :string.
+Делит строку на строки без хвостовой пустой; результат — option-список.
+
+Типы: `s` : `:string`
 
 ### `string-words`
 
@@ -80,7 +119,9 @@
 (string-words s)
 ```
 
-Типы: s : :string.
+Делит строку на слова без пустых кусков; результат — option-список.
+
+Типы: `s` : `:string`
 
 ### `string-to-fixnum`
 
@@ -88,7 +129,9 @@
 (string-to-fixnum s)
 ```
 
-Типы: s : :string.
+Приводит строку к `:fixnum`; нецелое, мусор и переполнение дают `nil`.
+
+Типы: `s` : `:string`
 
 ### `string-capitalize`
 
@@ -96,9 +139,12 @@
 (string-capitalize s)
 ```
 
-Типы: s : :string.
+Делает первую кодовую точку заглавной, остальные — строчными.
+
+Типы: `s` : `:string`
 
 ## См. также
 
-- [Стандартная библиотека](stdlib)
+- [Индекс стандартной библиотеки](stdlib)
+- [Глава 15. Стандартная библиотека](15-standard-library)
 - [Главная](Home)

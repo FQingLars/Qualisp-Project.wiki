@@ -1,34 +1,66 @@
-# Стандартная библиотека: error — ошибки и предусловия
+# Стандартная библиотека: error
 
-Модуль `error`. Экспортов: **18**.
-
-Импорт:
+Структурированные ошибки: сообщение, категория, причина и трассировка. Рантайм создаёт такие значения в `catch-error`; модуль даёт типизированный доступ и конструкторы категорий.
 
 ```lisp
 (import error)
 ```
 
-## Экспорты
+> Экспортов: **18**. Модуль подключается лениво при первом `import`.
+
+## Быстрый старт
+
+### Поймать и разобрать ошибку
+
+```lisp
+(import error)
+(defvar r (catch-error (lambda () (/ 1 0))))
+(result-ok? r)                     ; => nil
+(defvar e (result-error r))
+(error-kind e)                     ; => 'runtime
+(string-contains (error-message e) "zero")
+```
+
+### Своя категория
+
+```lisp
+(defvar e (with-cause (make-error "нет файла" 'io-error) 'open))
+(error-of? e 'io-error)            ; => t
+(error-cause e)                    ; => 'open
+(call-frame-line (car (error-traceback e)))
+```
+
+## Справочник
 
 ### `call-frame`
 
 ```lisp
-(call-frame name file line form)
+(:struct call-frame)
 ```
 
-Конструктор структуры.
+Структура одного кадра трассировки: имя функции, файл, строка и текст формы.
 
-Поля: name : :symbol, file : :string, line : :fixnum, form : :string.
+Поля:
+
+- `name` — `:symbol`
+- `file` — `:string`
+- `line` — `:fixnum`
+- `form` — `:string`
 
 ### `error`
 
 ```lisp
-(error message cause traceback kind)
+(:struct error)
 ```
 
-Конструктор структуры.
+Структура ошибки: сообщение, причина, трассировка и категория.
 
-Поля: message : :string, cause : (:option :atom), traceback : (:option (:list (:struct call-frame))), kind : :symbol.
+Поля:
+
+- `message` — `:string`
+- `cause` — `(:option :atom)`
+- `traceback` — `(:option (:list (:struct call-frame)))`
+- `kind` — `:symbol`
 
 ### `make-error`
 
@@ -36,7 +68,9 @@
 (make-error message kind)
 ```
 
-Типы: message : :string, kind : :symbol.
+Создаёт `error` с сообщением и категорией; причина и трассировка пустые.
+
+Типы: `message` : `:string`, `kind` : `:symbol`
 
 ### `with-cause`
 
@@ -44,7 +78,9 @@
 (with-cause e cause)
 ```
 
-Типы: e : (:struct error), cause : :atom.
+Возвращает копию ошибки с новой причиной.
+
+Типы: `e` : `(:struct error)`, `cause` : `:atom`
 
 ### `error-message`
 
@@ -52,7 +88,9 @@
 (error-message e)
 ```
 
-Типы: e : (:struct error).
+Сообщение ошибки.
+
+Типы: `e` : `(:struct error)`
 
 ### `error-cause`
 
@@ -60,7 +98,9 @@
 (error-cause e)
 ```
 
-Типы: e : (:struct error).
+Причина ошибки или `nil`.
+
+Типы: `e` : `(:struct error)`
 
 ### `error-traceback`
 
@@ -68,7 +108,9 @@
 (error-traceback e)
 ```
 
-Типы: e : (:struct error).
+Список кадров `call-frame` или `nil`.
+
+Типы: `e` : `(:struct error)`
 
 ### `error-kind`
 
@@ -76,7 +118,9 @@
 (error-kind e)
 ```
 
-Типы: e : (:struct error).
+Категория ошибки (`runtime`, `parse`, `type`, `io`, `user`).
+
+Типы: `e` : `(:struct error)`
 
 ### `error-of?`
 
@@ -84,7 +128,9 @@
 (error-of? e kind)
 ```
 
-Типы: e : (:struct error), kind : :symbol.
+Проверяет, что значение — `error` указанной категории.
+
+Типы: `e` : `(:struct error)`, `kind` : `:symbol`
 
 ### `call-frame-name`
 
@@ -92,7 +138,9 @@
 (call-frame-name f)
 ```
 
-Типы: f : (:struct call-frame).
+Имя функции в кадре.
+
+Типы: `f` : `(:struct call-frame)`
 
 ### `call-frame-file`
 
@@ -100,7 +148,9 @@
 (call-frame-file f)
 ```
 
-Типы: f : (:struct call-frame).
+Файл кадра.
+
+Типы: `f` : `(:struct call-frame)`
 
 ### `call-frame-line`
 
@@ -108,7 +158,9 @@
 (call-frame-line f)
 ```
 
-Типы: f : (:struct call-frame).
+Строка кадра.
+
+Типы: `f` : `(:struct call-frame)`
 
 ### `call-frame-form`
 
@@ -116,29 +168,62 @@
 (call-frame-form f)
 ```
 
-Типы: f : (:struct call-frame).
+Печатный текст формы кадра.
+
+Типы: `f` : `(:struct call-frame)`
 
 ### `runtime-error`
 
-Константа. Тип: `:symbol`.
+```lisp
+runtime-error
+```
+
+Символ категории `runtime`.
+
+Тип: `value` : `:symbol`
 
 ### `parse-error`
 
-Константа. Тип: `:symbol`.
+```lisp
+parse-error
+```
+
+Символ категории `parse`.
+
+Тип: `value` : `:symbol`
 
 ### `type-error`
 
-Константа. Тип: `:symbol`.
+```lisp
+type-error
+```
+
+Символ категории `type`.
+
+Тип: `value` : `:symbol`
 
 ### `io-error`
 
-Константа. Тип: `:symbol`.
+```lisp
+io-error
+```
+
+Символ категории `io`.
+
+Тип: `value` : `:symbol`
 
 ### `user-error`
 
-Константа. Тип: `:symbol`.
+```lisp
+user-error
+```
+
+Символ категории `user`.
+
+Тип: `value` : `:symbol`
 
 ## См. также
 
-- [Стандартная библиотека](stdlib)
+- [Индекс стандартной библиотеки](stdlib)
+- [Глава 15. Стандартная библиотека](15-standard-library)
 - [Главная](Home)

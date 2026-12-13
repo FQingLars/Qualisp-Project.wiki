@@ -1,14 +1,43 @@
-# Стандартная библиотека: symbolic — символьные вычисления
+# Стандартная библиотека: symbolic
 
-Модуль `symbolic`. Экспортов: **17**.
-
-Импорт:
+Термы, сопоставление с образцом, переписывание, унификация и простые CAS-операции. Терм — обычное S-выражение `:syntax`, без отдельного AST.
 
 ```lisp
 (import symbolic)
 ```
 
-## Экспорты
+> Экспортов: **17**. Модуль подключается лениво при первом `import`.
+
+## Быстрый старт
+
+### Сопоставление и подстановка
+
+```lisp
+(import symbolic)
+(match '(+ ?x 1) '(+ y 1))       ; окружение ((?x . y))
+(subst '((?x . y)) '(* ?x ?x))   ; => (* y y)
+(rewrite '((+ ?x 0) ?x) '(+ a 0)) ; => a
+(simplify '(* 1 (+ x 0)))        ; => x
+```
+
+### Производная и полином
+
+```lisp
+(diff '(* x x) 'x)       ; => (+ x x)
+(diff '(^ x 2) 'x)      ; => (* 2 x)
+(collect '(+ (* x x) (* 2 x))) ; нормальная форма
+(diff-canonical '(* x x) 'x)   ; => (* 2 x)
+(poly-eval '(+ (* 2 x) 1) 'x 3.0) ; => 7.0
+```
+
+### Унификация и вывод
+
+```lisp
+(unify '(f ?x) '(f a))    ; => ((?x . a))
+(derive facts rules 100)    ; новые факты
+```
+
+## Справочник
 
 ### `variable?`
 
@@ -16,7 +45,9 @@
 (variable? x)
 ```
 
-Типы: x : :syntax.
+Истина, если символ начинается с `?`.
+
+Типы: `x` : `:syntax`
 
 ### `free-of?`
 
@@ -24,7 +55,9 @@
 (free-of? v term)
 ```
 
-Типы: v : :syntax, term : :syntax.
+Проверяет, что переменная не входит в терм.
+
+Типы: `v` : `:syntax`, `term` : `:syntax`
 
 ### `match`
 
@@ -32,7 +65,9 @@
 (match pattern term)
 ```
 
-Типы: pattern : :syntax, term : :syntax.
+Сопоставляет образец с термом; возвращает окружение или `nil`.
+
+Типы: `pattern` : `:syntax`, `term` : `:syntax`
 
 ### `subst`
 
@@ -40,7 +75,9 @@
 (subst env term)
 ```
 
-Типы: env : :syntax, term : :syntax.
+Подставляет окружение в терм.
+
+Типы: `env` : `:syntax`, `term` : `:syntax`
 
 ### `rewrite`
 
@@ -48,7 +85,9 @@
 (rewrite rule term)
 ```
 
-Типы: rule : :syntax, term : :syntax.
+Одно переписывание сверху вниз по правилу.
+
+Типы: `rule` : `:syntax`, `term` : `:syntax`
 
 ### `rewrite-all`
 
@@ -56,7 +95,9 @@
 (rewrite-all rules term limit)
 ```
 
-Типы: rules : :syntax, term : :syntax, limit : :fixnum.
+Переписывает до неподвижной точки или лимита.
+
+Типы: `rules` : `:syntax`, `term` : `:syntax`, `limit` : `:fixnum`
 
 ### `simplify`
 
@@ -64,7 +105,9 @@
 (simplify term)
 ```
 
-Типы: term : :syntax.
+Сворачивает константы и тождества `+0`, `*1`, `*0`, `^1`, `^0`.
+
+Типы: `term` : `:syntax`
 
 ### `diff`
 
@@ -72,7 +115,9 @@
 (diff term var)
 ```
 
-Типы: term : :syntax, var : :syntax.
+Символическая производная по переменной.
+
+Типы: `term` : `:syntax`, `var` : `:syntax`
 
 ### `grad`
 
@@ -80,7 +125,9 @@
 (grad term var)
 ```
 
-Типы: term : :syntax, var : :syntax.
+Градиент терма: список частных производных по переменным.
+
+Типы: `term` : `:syntax`, `var` : `:syntax`
 
 ### `unify`
 
@@ -88,7 +135,9 @@
 (unify a b)
 ```
 
-Типы: a : :syntax, b : :syntax.
+Двусторонняя унификация с occurs-check.
+
+Типы: `a` : `:syntax`, `b` : `:syntax`
 
 ### `derive`
 
@@ -96,7 +145,9 @@
 (derive facts rules limit)
 ```
 
-Типы: facts : :syntax, rules : :syntax, limit : :fixnum.
+Прямой вывод по фактам и правилам.
+
+Типы: `facts` : `:syntax`, `rules` : `:syntax`, `limit` : `:fixnum`
 
 ### `matches`
 
@@ -104,7 +155,9 @@
 (matches facts pattern)
 ```
 
-Типы: facts : :syntax, pattern : :syntax.
+Все окружения, в которых образец совпадает с фактами.
+
+Типы: `facts` : `:syntax`, `pattern` : `:syntax`
 
 ### `collect`
 
@@ -112,7 +165,9 @@
 (collect term)
 ```
 
-Типы: term : :syntax.
+Приводит терм к сумме мономов.
+
+Типы: `term` : `:syntax`
 
 ### `diff-canonical`
 
@@ -120,7 +175,9 @@
 (diff-canonical term var)
 ```
 
-Типы: term : :syntax, var : :syntax.
+`diff` с последующим `collect`.
+
+Типы: `term` : `:syntax`, `var` : `:syntax`
 
 ### `poly?`
 
@@ -128,7 +185,9 @@
 (poly? term var)
 ```
 
-Типы: term : :syntax, var : :syntax.
+Проверяет, что терм — полином по переменной.
+
+Типы: `term` : `:syntax`, `var` : `:syntax`
 
 ### `poly-coeffs`
 
@@ -136,7 +195,9 @@
 (poly-coeffs term var)
 ```
 
-Типы: term : :syntax, var : :syntax.
+Коэффициенты полинома от степени 0.
+
+Типы: `term` : `:syntax`, `var` : `:syntax`
 
 ### `poly-eval`
 
@@ -144,9 +205,12 @@
 (poly-eval term var x)
 ```
 
-Типы: term : :syntax, var : :syntax, x : :flonum.
+Вычисляет полином в точке.
+
+Типы: `term` : `:syntax`, `var` : `:syntax`, `x` : `:flonum`
 
 ## См. также
 
-- [Стандартная библиотека](stdlib)
+- [Индекс стандартной библиотеки](stdlib)
+- [Глава 15. Стандартная библиотека](15-standard-library)
 - [Главная](Home)

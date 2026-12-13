@@ -1,14 +1,75 @@
-# Стандартная библиотека: dl — слои, потери и оптимизаторы
+# Стандартная библиотека: dl
 
-Модуль `dl`. Экспортов: **36**.
-
-Импорт:
+Слои, потери, инициализация и оптимизаторы поверх `:f32`-тензоров и autograd. Функции чистые, кроме явных `!`-обновлений на месте.
 
 ```lisp
 (import dl)
 ```
 
-## Экспорты
+> Экспортов: **36**. Модуль подключается лениво при первом `import`.
+
+## Быстрый старт
+
+### Линейный слой и потеря
+
+```lisp
+(import dl)
+(defvar x (tensor ((1.0 2.0))))
+(defvar w (zeros :f32 (2 1)))
+(defvar b (zeros :f32 (1 1)))
+(linear-forward x w b)       ; форма (1 1)
+(mse-loss (linear-forward x w b) (tensor ((3.0))))
+```
+
+### Шаг оптимизатора
+
+```lisp
+(defvar w (zeros :f32 (2 1)))
+(defvar g (tensor ((0.5) (0.5))))
+(defvar w2 (sgd-step w g 0.1))       ; новый тензор
+(defvar st (adam-init w))
+(adam-update! st g 0.001)            ; на месте, param сохраняет identity
+```
+
+### Нормализация и внимание
+
+```lisp
+(defvar h (zeros :f32 (8 16)))
+(layernorm h 0.00001)                 ; форма (8 16)
+(defvar q (zeros :f32 (2 5 8)))
+(defvar k (zeros :f32 (2 5 8)))
+(defvar v (zeros :f32 (2 5 8)))
+(scaled-dot-attention q k v (/ 1.0 (sqrt 8.0))) ; (2 5 8)
+```
+
+### Свёртка и dropout
+
+```lisp
+(defvar img (zeros :f32 (2 3 32 32)))
+(defvar ker (zeros :f32 (8 3 3 3)))
+(defvar bias (zeros :f32 (8 1 1)))
+(conv2d-forward img ker bias 1 1)    ; (2 8 32 32)
+(apply-mask img (ones :f32 (2 3 32 32)))
+```
+
+### Потери и метки
+
+```lisp
+(defvar logits (zeros :f32 (4 10)))
+(defvar labels (zeros :i64 (4)))
+(cross-entropy-labels logits labels 10)
+(accuracy-labels logits labels)
+```
+
+### Инициализация
+
+```lisp
+(defvar w (init-weights 128 64 (glorot-scale 128 64)))
+(defvar b (init-bias 64))
+(defvar h (he-scale 128))
+```
+
+## Справочник
 
 ### `glorot-scale`
 
@@ -16,7 +77,9 @@
 (glorot-scale fan-in fan-out)
 ```
 
-Типы: fan-in : :fixnum, fan-out : :fixnum.
+Множитель Glorot для `randn` при инициализации весов.
+
+Типы: `fan-in` : `:fixnum`, `fan-out` : `:fixnum`
 
 ### `he-scale`
 
@@ -24,7 +87,9 @@
 (he-scale fan-in)
 ```
 
-Типы: fan-in : :fixnum.
+Множитель He для `randn` при инициализации ReLU-слоёв.
+
+Типы: `fan-in` : `:fixnum`
 
 ### `mae-loss`
 
@@ -32,7 +97,9 @@
 (mae-loss yhat y)
 ```
 
-Типы: yhat : (:tensor :f32 :any), y : (:tensor :f32 :any).
+MAE по тензорам с broadcast.
+
+Типы: `yhat` : `(:tensor :f32 :any)`, `y` : `(:tensor :f32 :any)`
 
 ### `layernorm`
 
@@ -40,7 +107,9 @@
 (layernorm x eps)
 ```
 
-Типы: x : (:tensor :f32 (_ _)), eps : :flonum.
+LayerNorm по последней оси: `(x - mean) / sqrt(var + eps)`.
+
+Типы: `x` : `(:tensor :f32 (_ _))`, `eps` : `:flonum`
 
 ### `embedding-lookup`
 
@@ -48,7 +117,9 @@
 (embedding-lookup rows table)
 ```
 
-Типы: rows : (:tensor :i64 (_)), table : (:tensor :f32 (_ _)).
+Выбирает строки таблицы по `:i64`-индексам.
+
+Типы: `rows` : `(:tensor :i64 (_))`, `table` : `(:tensor :f32 (_ _))`
 
 ### `init-weights`
 
@@ -56,7 +127,9 @@
 (init-weights rows cols scale)
 ```
 
-Типы: rows : :fixnum, cols : :fixnum, scale : :flonum.
+Создаёт веса `rows × cols` с масштабом `scale`.
+
+Типы: `rows` : `:fixnum`, `cols` : `:fixnum`, `scale` : `:flonum`
 
 ### `init-bias`
 
@@ -64,7 +137,9 @@
 (init-bias cols)
 ```
 
-Типы: cols : :fixnum.
+Создаёт bias-строку `(1 cols)` из нулей.
+
+Типы: `cols` : `:fixnum`
 
 ### `sgd-update!`
 
@@ -72,7 +147,9 @@
 (sgd-update! w grad lr)
 ```
 
-Типы: w : (:tensor :f32 (_ _)), grad : (:tensor :f32 (_ _)), lr : :flonum.
+SGD-шаг на месте; сохраняет идентичность `param`.
+
+Типы: `w` : `(:tensor :f32 (_ _))`, `grad` : `(:tensor :f32 (_ _))`, `lr` : `:flonum`
 
 ### `adam-update!`
 
@@ -80,7 +157,9 @@
 (adam-update! st grad lr)
 ```
 
-Типы: st : (:struct adam-state), grad : (:tensor :f32 :any), lr : :flonum.
+Adam-шаг на месте; обновляет параметр и моменты, сохраняя идентичность.
+
+Типы: `st` : `(:struct adam-state)`, `grad` : `(:tensor :f32 :any)`, `lr` : `:flonum`
 
 ### `conv2d-forward`
 
@@ -88,7 +167,9 @@
 (conv2d-forward x w b stride pad)
 ```
 
-Типы: x : (:tensor :f32 (_ _ _ _)), w : (:tensor :f32 (_ _ _ _)), b : (:tensor :f32 (_ _ _)), stride : :fixnum, pad : :fixnum.
+Свёртка `[N,C,H,W]` с bias `[O,1,1]`, stride и padding.
+
+Типы: `x` : `(:tensor :f32 (_ _ _ _))`, `w` : `(:tensor :f32 (_ _ _ _))`, `b` : `(:tensor :f32 (_ _ _))`, `stride` : `:fixnum`, `pad` : `:fixnum`
 
 ### `apply-mask`
 
@@ -96,7 +177,9 @@
 (apply-mask x mask)
 ```
 
-Типы: x : (:tensor :f32 (_ _)), mask : (:tensor :f32 (_ _)).
+Применяет готовую маску dropout; трассируется в графе.
+
+Типы: `x` : `(:tensor :f32 (_ _))`, `mask` : `(:tensor :f32 (_ _))`
 
 ### `dropout`
 
@@ -104,7 +187,9 @@
 (dropout x p)
 ```
 
-Типы: x : (:tensor :f32 (_ _)), p : :flonum.
+Eager dropout: строит маску и масштабирует результат.
+
+Типы: `x` : `(:tensor :f32 (_ _))`, `p` : `:flonum`
 
 ### `scaled-dot-attention`
 
@@ -112,7 +197,9 @@
 (scaled-dot-attention q k v scale)
 ```
 
-Типы: q : (:tensor :f32 (_ _ _)), k : (:tensor :f32 (_ _ _)), v : (:tensor :f32 (_ _ _)), scale : :flonum.
+Attention `softmax(QKᵀ·scale)·V` для `[B,T,d]`.
+
+Типы: `q` : `(:tensor :f32 (_ _ _))`, `k` : `(:tensor :f32 (_ _ _))`, `v` : `(:tensor :f32 (_ _ _))`, `scale` : `:flonum`
 
 ### `cross-entropy`
 
@@ -120,7 +207,9 @@
 (cross-entropy logits targets)
 ```
 
-Типы: logits : (:tensor :f32 :any), targets : (:tensor :f32 :any).
+Cross-entropy по logits и soft-target распределениям.
+
+Типы: `logits` : `(:tensor :f32 :any)`, `targets` : `(:tensor :f32 :any)`
 
 ### `cross-entropy-labels`
 
@@ -128,7 +217,9 @@
 (cross-entropy-labels logits labels classes)
 ```
 
-Типы: logits : (:tensor :f32 :any), labels : (:tensor :i64 (_)), classes : :fixnum.
+Cross-entropy по logits и `:i64`-меткам; one-hot строится на лету.
+
+Типы: `logits` : `(:tensor :f32 :any)`, `labels` : `(:tensor :i64 (_))`, `classes` : `:fixnum`
 
 ### `accuracy-labels`
 
@@ -136,7 +227,9 @@
 (accuracy-labels logits labels)
 ```
 
-Типы: logits : (:tensor :f32 :any), labels : (:tensor :i64 (_)).
+Доля правильных `:i64`-меток.
+
+Типы: `logits` : `(:tensor :f32 :any)`, `labels` : `(:tensor :i64 (_))`
 
 ### `clip-by-norm`
 
@@ -144,7 +237,9 @@
 (clip-by-norm w max-norm)
 ```
 
-Типы: w : (:tensor :f32 (_ _)), max-norm : :flonum.
+Обрезает тензор по L2-норме.
+
+Типы: `w` : `(:tensor :f32 (_ _))`, `max-norm` : `:flonum`
 
 ### `lr-decay`
 
@@ -152,47 +247,63 @@
 (lr-decay base decay step)
 ```
 
-Типы: base : :flonum, decay : :flonum, step : :fixnum.
+Скорость обучения на шаге: `base / (1 + decay·step)`.
+
+Типы: `base` : `:flonum`, `decay` : `:flonum`, `step` : `:fixnum`
 
 ### `adam-state`
 
 ```lisp
-(adam-state param m v step)
+(:struct adam-state)
 ```
 
-Конструктор структуры.
+Состояние Adam: параметр, моменты `m`/`v` и номер шага.
 
-Поля: param : (:tensor :f32 :any), m : (:tensor :f32 :any), v : (:tensor :f32 :any), step : :fixnum.
+Поля:
+
+- `param` — `(:tensor :f32 :any)`
+- `m` — `(:tensor :f32 :any)`
+- `v` — `(:tensor :f32 :any)`
+- `step` — `:fixnum`
 
 ### `linear-gradients`
 
 ```lisp
-(linear-gradients dw db)
+(:struct linear-gradients)
 ```
 
-Конструктор структуры.
+Градиенты линейной регрессии: `dw`, `db`, loss.
 
-Поля: dw : (:tensor :f32 (_ _)), db : (:tensor :f32 (_ _)).
+Поля:
+
+- `dw` — `(:tensor :f32 (_ _))`
+- `db` — `(:tensor :f32 (_ _))`
 
 ### `linear-model`
 
 ```lisp
-(linear-model w b)
+(:struct linear-model)
 ```
 
-Конструктор структуры.
+Параметры линейной модели: веса и bias.
 
-Поля: w : (:tensor :f32 (_ _)), b : (:tensor :f32 (_ _)).
+Поля:
+
+- `w` — `(:tensor :f32 (_ _))`
+- `b` — `(:tensor :f32 (_ _))`
 
 ### `momentum-state`
 
 ```lisp
-(momentum-state param velocity)
+(:struct momentum-state)
 ```
 
-Конструктор структуры.
+Состояние SGD с импульсом: параметр и скорость.
 
-Поля: param : (:tensor :f32 :any), velocity : (:tensor :f32 :any).
+Поля:
+
+- `param` — `(:tensor :f32 :any)`
+- `velocity` — `(:tensor :f32 :any)`
 
 ### `momentum-init`
 
@@ -200,7 +311,9 @@
 (momentum-init w)
 ```
 
-Типы: w : (:tensor :f32 :any).
+Создаёт состояние momentum с нулевой скоростью.
+
+Типы: `w` : `(:tensor :f32 :any)`
 
 ### `momentum-step`
 
@@ -208,7 +321,9 @@
 (momentum-step st grad lr momentum)
 ```
 
-Типы: st : (:struct momentum-state), grad : (:tensor :f32 :any), lr : :flonum, momentum : :flonum.
+Чистый шаг momentum.
+
+Типы: `st` : `(:struct momentum-state)`, `grad` : `(:tensor :f32 :any)`, `lr` : `:flonum`, `momentum` : `:flonum`
 
 ### `momentum-param`
 
@@ -216,7 +331,9 @@
 (momentum-param st)
 ```
 
-Типы: st : (:struct momentum-state).
+Текущий параметр из состояния momentum.
+
+Типы: `st` : `(:struct momentum-state)`
 
 ### `linear-forward`
 
@@ -224,7 +341,9 @@
 (linear-forward x w b)
 ```
 
-Типы: x : (:tensor :f32 (_ _)), w : (:tensor :f32 (_ _)), b : (:tensor :f32 (_ _)).
+Линейный слой: `xW + b`.
+
+Типы: `x` : `(:tensor :f32 (_ _))`, `w` : `(:tensor :f32 (_ _))`, `b` : `(:tensor :f32 (_ _))`
 
 ### `mlp-forward`
 
@@ -232,7 +351,9 @@
 (mlp-forward x w1 b1 w2 b2)
 ```
 
-Типы: x : (:tensor :f32 (_ _)), w1 : (:tensor :f32 (_ _)), b1 : (:tensor :f32 (_ _)), w2 : (:tensor :f32 (_ _)), b2 : (:tensor :f32 (_ _)).
+Двухслойный MLP: `xW1 + b1`, затем `xW2 + b2`; активация — на вызывающем.
+
+Типы: `x` : `(:tensor :f32 (_ _))`, `w1` : `(:tensor :f32 (_ _))`, `b1` : `(:tensor :f32 (_ _))`, `w2` : `(:tensor :f32 (_ _))`, `b2` : `(:tensor :f32 (_ _))`
 
 ### `mse-loss`
 
@@ -240,7 +361,9 @@
 (mse-loss yhat y)
 ```
 
-Типы: yhat : (:tensor :f32 :any), y : (:tensor :f32 :any).
+MSE по тензорам с broadcast.
+
+Типы: `yhat` : `(:tensor :f32 :any)`, `y` : `(:tensor :f32 :any)`
 
 ### `squared-error`
 
@@ -248,7 +371,9 @@
 (squared-error pred actual)
 ```
 
-Типы: pred : :flonum, actual : :flonum.
+Квадрат разности двух чисел.
+
+Типы: `pred` : `:flonum`, `actual` : `:flonum`
 
 ### `sgd-step`
 
@@ -256,7 +381,9 @@
 (sgd-step w grad lr)
 ```
 
-Типы: w : (:tensor :f32 (_ _)), grad : (:tensor :f32 (_ _)), lr : :flonum.
+Чистый SGD-шаг: возвращает новый тензор.
+
+Типы: `w` : `(:tensor :f32 (_ _))`, `grad` : `(:tensor :f32 (_ _))`, `lr` : `:flonum`
 
 ### `adam-init`
 
@@ -264,7 +391,9 @@
 (adam-init w)
 ```
 
-Типы: w : (:tensor :f32 :any).
+Создаёт состояние Adam для тензора.
+
+Типы: `w` : `(:tensor :f32 :any)`
 
 ### `adam-step`
 
@@ -272,7 +401,9 @@
 (adam-step st grad lr)
 ```
 
-Типы: st : (:struct adam-state), grad : (:tensor :f32 :any), lr : :flonum.
+Чистый Adam-шаг: возвращает новое состояние.
+
+Типы: `st` : `(:struct adam-state)`, `grad` : `(:tensor :f32 :any)`, `lr` : `:flonum`
 
 ### `adam-param`
 
@@ -280,7 +411,9 @@
 (adam-param st)
 ```
 
-Типы: st : (:struct adam-state).
+Текущий параметр из состояния Adam.
+
+Типы: `st` : `(:struct adam-state)`
 
 ### `adam-steps`
 
@@ -288,7 +421,9 @@
 (adam-steps st)
 ```
 
-Типы: st : (:struct adam-state).
+Номер шага Adam.
+
+Типы: `st` : `(:struct adam-state)`
 
 ### `linear-grads`
 
@@ -296,7 +431,9 @@
 (linear-grads x y w b)
 ```
 
-Типы: x : (:tensor :f32 (_ _)), y : (:tensor :f32 (_ _)), w : (:tensor :f32 (_ _)), b : (:tensor :f32 (_ _)).
+Замкнутые градиенты линейной регрессии без autograd.
+
+Типы: `x` : `(:tensor :f32 (_ _))`, `y` : `(:tensor :f32 (_ _))`, `w` : `(:tensor :f32 (_ _))`, `b` : `(:tensor :f32 (_ _))`
 
 ### `linear-regression-step`
 
@@ -304,9 +441,12 @@
 (linear-regression-step x y w b lr)
 ```
 
-Типы: x : (:tensor :f32 (_ _)), y : (:tensor :f32 (_ _)), w : (:tensor :f32 (_ _)), b : (:tensor :f32 (_ _)), lr : :flonum.
+Один шаг линейной регрессии по замкнутым градиентам.
+
+Типы: `x` : `(:tensor :f32 (_ _))`, `y` : `(:tensor :f32 (_ _))`, `w` : `(:tensor :f32 (_ _))`, `b` : `(:tensor :f32 (_ _))`, `lr` : `:flonum`
 
 ## См. также
 
-- [Стандартная библиотека](stdlib)
+- [Индекс стандартной библиотеки](stdlib)
+- [Глава 15. Стандартная библиотека](15-standard-library)
 - [Главная](Home)

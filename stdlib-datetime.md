@@ -1,24 +1,54 @@
-# Стандартная библиотека: datetime — UTC, ISO-8601 и таймеры
+# Стандартная библиотека: datetime
 
-Модуль `datetime`. Экспортов: **14**.
-
-Импорт:
+UTC-календарь, ISO-8601 и таймеры. Локальных таймзон нет; все даты — UTC, время берётся из системных часов.
 
 ```lisp
 (import datetime)
 ```
 
-## Экспорты
+> Экспортов: **14**. Модуль подключается лениво при первом `import`.
+
+## Быстрый старт
+
+### UTC и ISO
+
+```lisp
+(import datetime)
+(defvar e 1700000000)
+(epoch->utc e)          ; структура utc-datetime
+(iso-utc e)             ; => "2023-11-14T22:13:20Z"
+(parse-iso-utc "2024-01-02") ; epoch начала дня
+(now-iso)
+```
+
+### Таймеры
+
+```lisp
+(defvar t (timer-start))
+(sleep-ms 10)
+(timer-elapsed-ms t)    ; примерно 10
+(seconds->hms 3661)     ; => (1 1 1)
+(elapsed (+ 1 2))       ; печатает время, возвращает 3
+```
+
+## Справочник
 
 ### `utc-datetime`
 
 ```lisp
-(utc-datetime year month day hour minute second)
+(:struct utc-datetime)
 ```
 
-Конструктор структуры.
+Структура UTC-даты: год, месяц, день, час, минута, секунда.
 
-Поля: year : :fixnum, month : :fixnum, day : :fixnum, hour : :fixnum, minute : :fixnum, second : :fixnum.
+Поля:
+
+- `year` — `:fixnum`
+- `month` — `:fixnum`
+- `day` — `:fixnum`
+- `hour` — `:fixnum`
+- `minute` — `:fixnum`
+- `second` — `:fixnum`
 
 ### `epoch->utc`
 
@@ -26,7 +56,9 @@
 (epoch->utc epoch)
 ```
 
-Типы: epoch : :fixnum.
+Переводит epoch-секунды в `utc-datetime`.
+
+Типы: `epoch` : `:fixnum`
 
 ### `utc->epoch`
 
@@ -34,7 +66,9 @@
 (utc->epoch dt)
 ```
 
-Типы: dt : (:struct utc-datetime).
+Переводит `utc-datetime` в epoch-секунды.
+
+Типы: `dt` : `(:struct utc-datetime)`
 
 ### `iso-utc`
 
@@ -42,7 +76,9 @@
 (iso-utc epoch)
 ```
 
-Типы: epoch : :fixnum.
+Форматирует epoch как `YYYY-MM-DDTHH:MM:SSZ`.
+
+Типы: `epoch` : `:fixnum`
 
 ### `iso-utc-date`
 
@@ -50,7 +86,9 @@
 (iso-utc-date epoch)
 ```
 
-Типы: epoch : :fixnum.
+Форматирует epoch как `YYYY-MM-DD`.
+
+Типы: `epoch` : `:fixnum`
 
 ### `parse-iso-utc`
 
@@ -58,7 +96,9 @@
 (parse-iso-utc s)
 ```
 
-Типы: s : :string.
+Разбирает ISO-8601; принимает дату без времени.
+
+Типы: `s` : `:string`
 
 ### `now-iso`
 
@@ -66,13 +106,17 @@
 (now-iso)
 ```
 
+Текущее UTC-время в ISO-8601.
+
 ### `seconds->hms`
 
 ```lisp
 (seconds->hms seconds)
 ```
 
-Типы: seconds : :fixnum.
+Переводит секунды в `(часы минуты секунды)`.
+
+Типы: `seconds` : `:fixnum`
 
 ### `timer-start`
 
@@ -80,13 +124,17 @@
 (timer-start)
 ```
 
+Метка монотонного таймера.
+
 ### `timer-elapsed-ms`
 
 ```lisp
 (timer-elapsed-ms start)
 ```
 
-Типы: start : :fixnum.
+Миллисекунды с момента `timer-start`.
+
+Типы: `start` : `:fixnum`
 
 ### `elapsed-ms`
 
@@ -94,7 +142,9 @@
 (elapsed-ms start end)
 ```
 
-Типы: start : :fixnum, end : :fixnum.
+Разница двух меток в миллисекундах.
+
+Типы: `start` : `:fixnum`, `end` : `:fixnum`
 
 ### `elapsed`
 
@@ -102,7 +152,9 @@
 (elapsed expr :syntax)
 ```
 
-Макрос.
+Макрос: измеряет форму, печатает время и возвращает значение.
+
+Типы: `expr`, `:syntax`
 
 ### `div-floor`
 
@@ -110,7 +162,9 @@
 (div-floor a b)
 ```
 
-Типы: a : :fixnum, b : :fixnum.
+Деление с округлением вниз для положительного делителя.
+
+Типы: `a` : `:fixnum`, `b` : `:fixnum`
 
 ### `pad`
 
@@ -118,9 +172,12 @@
 (pad s n)
 ```
 
-Типы: s : :string, n : :fixnum.
+Дополняет число нулями слева до ширины `n`.
+
+Типы: `s` : `:string`, `n` : `:fixnum`
 
 ## См. также
 
-- [Стандартная библиотека](stdlib)
+- [Индекс стандартной библиотеки](stdlib)
+- [Глава 15. Стандартная библиотека](15-standard-library)
 - [Главная](Home)

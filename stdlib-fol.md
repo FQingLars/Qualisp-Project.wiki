@@ -1,14 +1,38 @@
-# Стандартная библиотека: fol — логика первого порядка
+# Стандартная библиотека: fol
 
-Модуль `fol`. Экспортов: **38**.
-
-Импорт:
+Логика первого порядка как `:syntax`: сорта, термы, формулы, свободные переменные и capture-avoiding подстановка. Решателя и доказателя нет.
 
 ```lisp
 (import fol)
 ```
 
-## Экспорты
+> Экспортов: **38**. Модуль подключается лениво при первом `import`.
+
+## Быстрый старт
+
+### Формула
+
+```lisp
+(import fol)
+(defvar x (fol-var 'x))
+(defvar s (fol-sort-num))
+(defvar p (fol-atom '> (list x (fol-const 0))))
+(fol-free (fol-forall 'x s p))  ; => nil
+(fol-subst (fol-forall 'x s p) 'y (fol-const 1))
+```
+
+### Свободные переменные
+
+```lisp
+(defvar x (fol-var 'x))
+(defvar p (fol-atom '> (list x (fol-const 0))))
+(fol-free (fol-and p (fol-not p))) ; => (x)
+(fol-var? x)      ; => t
+(fol-atom-pred p) ; => >
+(fol-atom-args p) ; => (x 0)
+```
+
+## Справочник
 
 ### `fol-sort-bool`
 
@@ -16,11 +40,15 @@
 (fol-sort-bool)
 ```
 
+Сорт Bool.
+
 ### `fol-sort-num`
 
 ```lisp
 (fol-sort-num)
 ```
+
+Сорт Num.
 
 ### `fol-sort-name`
 
@@ -28,7 +56,9 @@
 (fol-sort-name name)
 ```
 
-Типы: name : :syntax.
+Именованный сорт.
+
+Типы: `name` : `:syntax`
 
 ### `fol-sort-arrow`
 
@@ -36,7 +66,9 @@
 (fol-sort-arrow domain codomain)
 ```
 
-Типы: domain : :syntax, codomain : :syntax.
+Функциональный сорт `domain -> codomain`.
+
+Типы: `domain` : `:syntax`, `codomain` : `:syntax`
 
 ### `fol-var`
 
@@ -44,7 +76,9 @@
 (fol-var name)
 ```
 
-Типы: name : :syntax.
+Терм-переменная.
+
+Типы: `name` : `:syntax`
 
 ### `fol-const`
 
@@ -52,7 +86,9 @@
 (fol-const name)
 ```
 
-Типы: name : :syntax.
+Терм-константа.
+
+Типы: `name` : `:syntax`
 
 ### `fol-app`
 
@@ -60,7 +96,9 @@
 (fol-app fn args)
 ```
 
-Типы: fn : :syntax, args : :syntax.
+Применение функции к аргументам.
+
+Типы: `fn` : `:syntax`, `args` : `:syntax`
 
 ### `fol-atom`
 
@@ -68,7 +106,9 @@
 (fol-atom pred args)
 ```
 
-Типы: pred : :syntax, args : :syntax.
+Атомарная формула.
+
+Типы: `pred` : `:syntax`, `args` : `:syntax`
 
 ### `fol-not`
 
@@ -76,7 +116,9 @@
 (fol-not formula)
 ```
 
-Типы: formula : :syntax.
+Отрицание формулы.
+
+Типы: `formula` : `:syntax`
 
 ### `fol-and`
 
@@ -84,7 +126,9 @@
 (fol-and left right)
 ```
 
-Типы: left : :syntax, right : :syntax.
+Конъюнкция.
+
+Типы: `left` : `:syntax`, `right` : `:syntax`
 
 ### `fol-or`
 
@@ -92,7 +136,9 @@
 (fol-or left right)
 ```
 
-Типы: left : :syntax, right : :syntax.
+Дизъюнкция.
+
+Типы: `left` : `:syntax`, `right` : `:syntax`
 
 ### `fol-implies`
 
@@ -100,7 +146,9 @@
 (fol-implies left right)
 ```
 
-Типы: left : :syntax, right : :syntax.
+Импликация.
+
+Типы: `left` : `:syntax`, `right` : `:syntax`
 
 ### `fol-forall`
 
@@ -108,7 +156,9 @@
 (fol-forall name sort body)
 ```
 
-Типы: name : :syntax, sort : :syntax, body : :syntax.
+Квантор всеобщности.
+
+Типы: `name` : `:syntax`, `sort` : `:syntax`, `body` : `:syntax`
 
 ### `fol-exists`
 
@@ -116,7 +166,9 @@
 (fol-exists name sort body)
 ```
 
-Типы: name : :syntax, sort : :syntax, body : :syntax.
+Квантор существования.
+
+Типы: `name` : `:syntax`, `sort` : `:syntax`, `body` : `:syntax`
 
 ### `fol-tag?`
 
@@ -124,7 +176,9 @@
 (fol-tag? value tag)
 ```
 
-Типы: value : :syntax, tag : :symbol.
+Проверяет тег FOL-значения.
+
+Типы: `value` : `:syntax`, `tag` : `:symbol`
 
 ### `fol-var?`
 
@@ -132,7 +186,9 @@
 (fol-var? value)
 ```
 
-Типы: value : :syntax.
+Предикат переменной.
+
+Типы: `value` : `:syntax`
 
 ### `fol-const?`
 
@@ -140,7 +196,9 @@
 (fol-const? value)
 ```
 
-Типы: value : :syntax.
+Предикат константы.
+
+Типы: `value` : `:syntax`
 
 ### `fol-app?`
 
@@ -148,7 +206,9 @@
 (fol-app? value)
 ```
 
-Типы: value : :syntax.
+Предикат применения функции.
+
+Типы: `value` : `:syntax`
 
 ### `fol-atom?`
 
@@ -156,7 +216,9 @@
 (fol-atom? value)
 ```
 
-Типы: value : :syntax.
+Предикат атомарной формулы.
+
+Типы: `value` : `:syntax`
 
 ### `fol-var-name`
 
@@ -164,7 +226,9 @@
 (fol-var-name value)
 ```
 
-Типы: value : :syntax.
+Имя переменной.
+
+Типы: `value` : `:syntax`
 
 ### `fol-app-fn`
 
@@ -172,7 +236,9 @@
 (fol-app-fn value)
 ```
 
-Типы: value : :syntax.
+Функция применения.
+
+Типы: `value` : `:syntax`
 
 ### `fol-app-args`
 
@@ -180,7 +246,9 @@
 (fol-app-args value)
 ```
 
-Типы: value : :syntax.
+Аргументы применения.
+
+Типы: `value` : `:syntax`
 
 ### `fol-atom-pred`
 
@@ -188,7 +256,9 @@
 (fol-atom-pred value)
 ```
 
-Типы: value : :syntax.
+Предикат атома.
+
+Типы: `value` : `:syntax`
 
 ### `fol-atom-args`
 
@@ -196,7 +266,9 @@
 (fol-atom-args value)
 ```
 
-Типы: value : :syntax.
+Аргументы атома.
+
+Типы: `value` : `:syntax`
 
 ### `fol-quant-name`
 
@@ -204,7 +276,9 @@
 (fol-quant-name value)
 ```
 
-Типы: value : :syntax.
+Имя квантора.
+
+Типы: `value` : `:syntax`
 
 ### `fol-quant-sort`
 
@@ -212,7 +286,9 @@
 (fol-quant-sort value)
 ```
 
-Типы: value : :syntax.
+Сорт квантора.
+
+Типы: `value` : `:syntax`
 
 ### `fol-quant-body`
 
@@ -220,7 +296,9 @@
 (fol-quant-body value)
 ```
 
-Типы: value : :syntax.
+Тело квантора.
+
+Типы: `value` : `:syntax`
 
 ### `fol-member?`
 
@@ -228,7 +306,9 @@
 (fol-member? x xs)
 ```
 
-Типы: x : :syntax, xs : :syntax.
+Проверяет вхождение в список.
+
+Типы: `x` : `:syntax`, `xs` : `:syntax`
 
 ### `fol-union`
 
@@ -236,7 +316,9 @@
 (fol-union left right)
 ```
 
-Типы: left : :syntax, right : :syntax.
+Объединение списков.
+
+Типы: `left` : `:syntax`, `right` : `:syntax`
 
 ### `fol-remove`
 
@@ -244,7 +326,9 @@
 (fol-remove x xs)
 ```
 
-Типы: x : :syntax, xs : :syntax.
+Удаляет элемент из списка.
+
+Типы: `x` : `:syntax`, `xs` : `:syntax`
 
 ### `fol-free-term`
 
@@ -252,7 +336,9 @@
 (fol-free-term term)
 ```
 
-Типы: term : :syntax.
+Свободные переменные терма.
+
+Типы: `term` : `:syntax`
 
 ### `fol-free-terms`
 
@@ -260,7 +346,9 @@
 (fol-free-terms terms)
 ```
 
-Типы: terms : :syntax.
+Свободные переменные списка термов.
+
+Типы: `terms` : `:syntax`
 
 ### `fol-free`
 
@@ -268,7 +356,9 @@
 (fol-free formula)
 ```
 
-Типы: formula : :syntax.
+Свободные переменные формулы.
+
+Типы: `formula` : `:syntax`
 
 ### `fol-subst-term`
 
@@ -276,7 +366,9 @@
 (fol-subst-term term name replacement)
 ```
 
-Типы: term : :syntax, name : :syntax, replacement : :syntax.
+Подстановка в терм.
+
+Типы: `term` : `:syntax`, `name` : `:syntax`, `replacement` : `:syntax`
 
 ### `fol-subst-terms`
 
@@ -284,7 +376,9 @@
 (fol-subst-terms terms name replacement)
 ```
 
-Типы: terms : :syntax, name : :syntax, replacement : :syntax.
+Подстановка в список термов.
+
+Типы: `terms` : `:syntax`, `name` : `:syntax`, `replacement` : `:syntax`
 
 ### `fol-subst`
 
@@ -292,7 +386,9 @@
 (fol-subst formula name replacement)
 ```
 
-Типы: formula : :syntax, name : :syntax, replacement : :syntax.
+Capture-avoiding подстановка в формулу.
+
+Типы: `formula` : `:syntax`, `name` : `:syntax`, `replacement` : `:syntax`
 
 ### `fol-subst-binary`
 
@@ -300,7 +396,9 @@
 (fol-subst-binary formula name replacement)
 ```
 
-Типы: formula : :syntax, name : :syntax, replacement : :syntax.
+Подстановка в бинарную формулу.
+
+Типы: `formula` : `:syntax`, `name` : `:syntax`, `replacement` : `:syntax`
 
 ### `fol-subst-quant`
 
@@ -308,9 +406,12 @@
 (fol-subst-quant formula name replacement)
 ```
 
-Типы: formula : :syntax, name : :syntax, replacement : :syntax.
+Подстановка под квантором с переименованием.
+
+Типы: `formula` : `:syntax`, `name` : `:syntax`, `replacement` : `:syntax`
 
 ## См. также
 
-- [Стандартная библиотека](stdlib)
+- [Индекс стандартной библиотеки](stdlib)
+- [Глава 15. Стандартная библиотека](15-standard-library)
 - [Главная](Home)
